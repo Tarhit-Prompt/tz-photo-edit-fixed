@@ -1,0 +1,560 @@
+package com.tzerone.tzphotoedit.view.stage
+
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.DashPathEffect
+import android.graphics.PointF
+import android.graphics.RectF
+import com.tzerone.tzphotoedit.engine.CutoutEngine
+import com.tzerone.tzphotoedit.engine.LayerTransformMath.StageHandleHit
+import com.tzerone.tzphotoedit.engine.MultiSelectAndArtboardMath
+import com.tzerone.tzphotoedit.engine.radialRepeatConfig
+import com.tzerone.tzphotoedit.engine.ShapeBuilderMode
+import com.tzerone.tzphotoedit.engine.render.ShapeBuilderOverlayRenderer
+import com.tzerone.tzphotoedit.engine.VectorBooleanEngine
+import com.tzerone.tzphotoedit.engine.WarpEngine
+import com.tzerone.tzphotoedit.model.AppDefaults
+import com.tzerone.tzphotoedit.model.ArrowLayer
+import com.tzerone.tzphotoedit.model.BezierLayer
+import com.tzerone.tzphotoedit.model.CanvasLayer
+import com.tzerone.tzphotoedit.model.ShapeLayer
+import com.tzerone.tzphotoedit.model.TextLayer
+import com.tzerone.tzphotoedit.model.ImageLayer
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.sin
+
+internal fun StageOverlayRenderer.expandedWarpBmpToCanvasImpl(layer: ImageLayer, session: WarpEngine.WarpSession, bx: Float, by: Float): Pair<Float, Float> {
+    val lx = ((if (layer.flipH) 1f - bx else bx) - 0.5f) * session.layerW
+    val ly = ((if (layer.flipV) 1f - by else by) - 0.5f) * session.layerH
+    val rad = layer.rotation * PI / 180.0
+    val cx = layer.x + (lx * cos(rad) - ly * sin(rad)).toFloat()
+    val cy = layer.y + (lx * sin(rad) + ly * cos(rad)).toFloat()
+    return cx to cy
+}
+
+internal fun StageOverlayRenderer.expandedWarpBmpToCanvasImpl(layer: ImageLayer, session: WarpEngine.WarpSession, p: PointF): Pair<Float, Float> =
+    expandedWarpBmpToCanvas(layer, session, p.x, p.y)
+
+internal fun StageOverlayRenderer.drawLayerSelectionOutlineImpl(canvas: Canvas, layer: ImageLayer, invScale: Float) {
+    cutoutDarkUnderPaint.strokeWidth = 2.6f * invScale
+    cutoutLinePaint.strokeWidth = 1.9f * invScale
+    cutoutLinePaint.pathEffect = getCachedCutoutDash(invScale, 0f)
+
+    canvas.save()
+    canvas.translate(layer.x, layer.y)
+    if (layer.rotation != 0f) canvas.rotate(layer.rotation)
+    canvas.scale(if (layer.flipH) -1f else 1f, if (layer.flipV) -1f else 1f)
+    tempStageRect.set(-layer.width * 0.5f, -layer.height * 0.5f, layer.width * 0.5f, layer.height * 0.5f)
+    canvas.drawRect(tempStageRect, cutoutDarkUnderPaint)
+    canvas.drawRect(tempStageRect, cutoutLinePaint)
+    canvas.restore()
+}
+
+internal fun StageOverlayRenderer.drawWarpOverlayImpl(
+        canvas: Canvas,
+        layer: ImageLayer,
+        warpSession: WarpEngine.WarpSession?,
+        warpMode: WarpEngine.WarpMode,
+        invScale: Float,
+        visible: Boolean = true
+    ) {
+    if (!visible || warpSession == null) return
+    drawLayerSelectionOutline(canvas, layer, invScale)
+}
+
+internal fun StageOverlayRenderer.layerBmpToCanvasImpl(layer: ImageLayer, bw: Float, bh: Float, bx: Float, by: Float): Pair<Float, Float> {
+    val u = bx / bw.coerceAtLeast(1f)
+    val v = by / bh.coerceAtLeast(1f)
+    val lx = ((if (layer.flipH) 1f - u else u) - 0.5f) * layer.width
+    val ly = ((if (layer.flipV) 1f - v else v) - 0.5f) * layer.height
+    val rad = layer.rotation * PI / 180.0
+    val cx = layer.x + (lx * cos(rad) - ly * sin(rad)).toFloat()
+    val cy = layer.y + (lx * sin(rad) + ly * cos(rad)).toFloat()
+    return cx to cy
+}
+
+internal fun StageOverlayRenderer.drawCutoutOverlayImpl(
+        canvas: Canvas,
+        layer: ImageLayer,
+        cutoutSession: CutoutEngine.CutoutSession?,
+        cutoutMode: CutoutEngine.CutoutMode,
+        cutoutPolyPts: List<PointF>,
+        cutoutDragStartBmp: PointF?,
+        cutoutDragCurBmp: PointF?,
+        invScale: Float,
+        visible: Boolean = true,
+        antsPhase: Float = 0f,
+        highContrastAnts: Boolean = true
+    ) {
+    cutoutDarkUnderPaint.alpha = if (highContrastAnts) 205 else 90
+    cutoutLinePaint.alpha = if (highContrastAnts) 255 else 195
+    if (visible) {
+        drawLayerSelectionOutline(canvas, layer, invScale)
+    }
+    val sess = cutoutSession ?: return
+    if (sess.hasMask && !sess.overlayBmp.isRecycled) {
+        canvas.save()
+        canvas.translate(layer.x, layer.y)
+        if (layer.rotation != 0f) canvas.rotate(layer.rotation)
+        canvas.scale(if (layer.flipH) -1f else 1f, if (layer.flipV) -1f else 1f)
+        tempStageRect.set(-layer.width * 0.5f, -layer.height * 0.5f, layer.width * 0.5f, layer.height * 0.5f)
+        canvas.drawBitmap(sess.overlayBmp, null, tempStageRect, null)
+        canvas.restore()
+    }
+
+    val bw = sess.w.toFloat().coerceAtLeast(1f)
+    val bh = sess.h.toFloat().coerceAtLeast(1f)
+    cutoutDarkUnderPaint.strokeWidth = (if (highContrastAnts) 2.8f else 1.8f) * invScale
+    cutoutLinePaint.strokeWidth = 2f * invScale
+    cutoutLinePaint.pathEffect = getCachedCutoutDash(invScale, antsPhase)
+
+    if (cutoutPolyPts.isNotEmpty()) {
+        tempPath.reset()
+        cutoutPolyPts.forEachIndexed { idx, pt ->
+            val (cx, cy) = layerBmpToCanvas(layer, bw, bh, pt.x, pt.y)
+            if (idx == 0) tempPath.moveTo(cx, cy) else tempPath.lineTo(cx, cy)
+        }
+        canvas.drawPath(tempPath, cutoutDarkUnderPaint)
+        canvas.drawPath(tempPath, cutoutLinePaint)
+        if (cutoutMode == CutoutEngine.CutoutMode.POLYGON) {
+            val p0 = layerBmpToCanvas(layer, bw, bh, cutoutPolyPts[0].x, cutoutPolyPts[0].y)
+            canvas.drawCircle(p0.first, p0.second, 9f * invScale, handleFillPaint)
+            canvas.drawCircle(p0.first, p0.second, 9f * invScale, cutoutLinePaint)
+            for (i in 1 until cutoutPolyPts.size) {
+                val pi = layerBmpToCanvas(layer, bw, bh, cutoutPolyPts[i].x, cutoutPolyPts[i].y)
+                canvas.drawCircle(pi.first, pi.second, 5f * invScale, handleFillPaint)
+            }
+        }
+    }
+
+    if (cutoutDragStartBmp != null && cutoutDragCurBmp != null) {
+        val minX = min(cutoutDragStartBmp.x, cutoutDragCurBmp.x)
+        val minY = min(cutoutDragStartBmp.y, cutoutDragCurBmp.y)
+        val maxX = max(cutoutDragStartBmp.x, cutoutDragCurBmp.x)
+        val maxY = max(cutoutDragStartBmp.y, cutoutDragCurBmp.y)
+        canvas.save()
+        canvas.translate(layer.x, layer.y)
+        if (layer.rotation != 0f) canvas.rotate(layer.rotation)
+        canvas.scale(if (layer.flipH) -1f else 1f, if (layer.flipV) -1f else 1f)
+        tempBoxRect.set(
+            (minX / bw - 0.5f) * layer.width,
+            (minY / bh - 0.5f) * layer.height,
+            (maxX / bw - 0.5f) * layer.width,
+            (maxY / bh - 0.5f) * layer.height
+        )
+        if (cutoutMode == CutoutEngine.CutoutMode.RECT) {
+            canvas.drawRect(tempBoxRect, cutoutFillPaint)
+            canvas.drawRect(tempBoxRect, cutoutDarkUnderPaint)
+            canvas.drawRect(tempBoxRect, cutoutLinePaint)
+        } else if (cutoutMode == CutoutEngine.CutoutMode.ELLIPSE) {
+            canvas.drawOval(tempBoxRect, cutoutFillPaint)
+            canvas.drawOval(tempBoxRect, cutoutDarkUnderPaint)
+            canvas.drawOval(tempBoxRect, cutoutLinePaint)
+        }
+        canvas.restore()
+    }
+}
+
+internal fun StageOverlayRenderer.drawRetouchOverlayImpl(
+        canvas: Canvas,
+        layer: ImageLayer,
+        dirtyBmpRect: RectF?,
+        bmpW: Int,
+        bmpH: Int,
+        visible: Boolean,
+        invScale: Float
+    ) {
+    val bw = bmpW.coerceAtLeast(1).toFloat()
+    val bh = bmpH.coerceAtLeast(1).toFloat()
+    cutoutDarkUnderPaint.strokeWidth = 2.6f * invScale
+    cutoutLinePaint.strokeWidth = 1.9f * invScale
+    cutoutLinePaint.pathEffect = getCachedCutoutDash(invScale, 0f)
+
+    canvas.save()
+    canvas.translate(layer.x, layer.y)
+    if (layer.rotation != 0f) canvas.rotate(layer.rotation)
+    canvas.scale(if (layer.flipH) -1f else 1f, if (layer.flipV) -1f else 1f)
+
+    if (visible) {
+        tempStageRect.set(-layer.width * 0.5f, -layer.height * 0.5f, layer.width * 0.5f, layer.height * 0.5f)
+        canvas.drawRect(tempStageRect, cutoutDarkUnderPaint)
+        canvas.drawRect(tempStageRect, cutoutLinePaint)
+    }
+
+    // Selection box over retouched strokes intentionally omitted for clean in-place retouching
+    canvas.restore()
+}
+
+internal fun StageOverlayRenderer.drawMultiSelectionOverlayImpl(
+        canvas: Canvas,
+        layers: List<CanvasLayer>,
+        selectedIds: Set<String>,
+        invScale: Float,
+        previewRotationDeg: Float = 0f,
+        previewCenterX: Float = Float.NaN,
+        previewCenterY: Float = Float.NaN,
+        previewWidth: Float = 0f,
+        previewHeight: Float = 0f,
+        activeHandle: StageHandleHit = StageHandleHit.NONE,
+        effectivelyHiddenIds: Set<String> = emptySet(),
+        snappedAngleDeg: Float? = null,
+        activeRadialWidget: com.tzerone.tzphotoedit.engine.RadialRepeatMath.RadialWidgetHit = com.tzerone.tzphotoedit.engine.RadialRepeatMath.RadialWidgetHit.NONE
+) {
+    if (selectedIds.size < 2) return
+    tempMultiSelectedLayers.clear()
+    for (layer in layers) {
+        if (layer.id in selectedIds && !layer.hidden && layer.id !in effectivelyHiddenIds) {
+            tempMultiSelectedLayers.add(layer)
+        }
+    }
+    if (tempMultiSelectedLayers.isEmpty()) return
+
+    selShadowPaint.strokeWidth = 2.8f * invScale
+    selStrokePaint.strokeWidth = 1.6f * invScale
+    for (layer in tempMultiSelectedLayers) {
+        val vb = com.tzerone.tzphotoedit.engine.LayerTransformMath.computeLayerLocalVisualBounds(layer)
+        canvas.save()
+        canvas.translate(layer.x, layer.y)
+        canvas.rotate(layer.rotation)
+        canvas.drawRect(vb.left, vb.top, vb.right, vb.bottom, selShadowPaint)
+        canvas.drawRect(vb.left, vb.top, vb.right, vb.bottom, selStrokePaint)
+        canvas.restore()
+    }
+
+    val pad = 0f
+    val boxCx: Float
+    val boxCy: Float
+    val boxHw: Float
+    val boxHh: Float
+    val rotDeg: Float
+    if (previewWidth > 0f && previewHeight > 0f && !previewCenterX.isNaN() && !previewCenterY.isNaN()) {
+        boxCx = previewCenterX
+        boxCy = previewCenterY
+        boxHw = previewWidth * 0.5f + pad
+        boxHh = previewHeight * 0.5f + pad
+        rotDeg = previewRotationDeg
+    } else {
+        val union = MultiSelectAndArtboardMath.computeLayersUnionBounds(tempMultiSelectedLayers) ?: return
+        boxCx = union.centerX
+        boxCy = union.centerY
+        boxHw = union.width * 0.5f + pad
+        boxHh = union.height * 0.5f + pad
+        rotDeg = 0f
+    }
+
+    canvas.save()
+    canvas.translate(boxCx, boxCy)
+    if (rotDeg != 0f) canvas.rotate(rotDeg)
+
+    selShadowPaint.strokeWidth = 3.2f * invScale
+    selStrokePaint.strokeWidth = 1.8f * invScale
+    handleBorderPaint.strokeWidth = 1.8f * invScale
+    activeHandleRingPaint.strokeWidth = 2.4f * invScale
+    rotArcShadowPaint.strokeWidth = 5.8f * invScale
+    rotArcPaint.strokeWidth = 3.4f * invScale
+    activeRotArcPaint.strokeWidth = 4.2f * invScale
+
+    tempBoxRect.set(-boxHw, -boxHh, boxHw, boxHh)
+    canvas.drawRect(tempBoxRect, selShadowPaint)
+    canvas.drawRect(tempBoxRect, selStrokePaint)
+
+    fun drawEdgePill(cx: Float, cy: Float, horizontal: Boolean, active: Boolean) {
+        val halfLen = 17f * invScale * if (active) 1.12f else 1f
+        val halfThick = 5f * invScale * if (active) 1.12f else 1f
+        if (horizontal) {
+            tempStageRect.set(cx - halfLen, cy - halfThick, cx + halfLen, cy + halfThick)
+        } else {
+            tempStageRect.set(cx - halfThick, cy - halfLen, cx + halfThick, cy + halfLen)
+        }
+        if (active) {
+            canvas.drawRoundRect(tempStageRect, halfThick, halfThick, activeHandleFillPaint)
+            canvas.drawRoundRect(tempStageRect, halfThick, halfThick, activeHandleRingPaint)
+        } else {
+            canvas.drawRoundRect(tempStageRect, halfThick, halfThick, handleFillPaint)
+            canvas.drawRoundRect(tempStageRect, halfThick, halfThick, handleBorderPaint)
+        }
+    }
+
+    // 4 cardinal edge resize pill handles matching single-select
+    drawEdgePill(0f, -boxHh, horizontal = true, active = activeHandle == StageHandleHit.RESIZE_TOP)
+    drawEdgePill(0f, boxHh, horizontal = true, active = activeHandle == StageHandleHit.RESIZE_BOTTOM)
+    drawEdgePill(-boxHw, 0f, horizontal = false, active = activeHandle == StageHandleHit.RESIZE_LEFT)
+    drawEdgePill(boxHw, 0f, horizontal = false, active = activeHandle == StageHandleHit.RESIZE_RIGHT)
+
+    // Bottom-right circular corner resize handle matching single-select
+    val cornerR = 14f * invScale
+    if (activeHandle == StageHandleHit.RESIZE_CORNER) {
+        val ar = cornerR * 1.12f
+        canvas.drawCircle(boxHw, boxHh, ar, activeHandleFillPaint)
+        canvas.drawCircle(boxHw, boxHh, ar, activeHandleRingPaint)
+    } else {
+        canvas.drawCircle(boxHw, boxHh, cornerR, handleFillPaint)
+        canvas.drawCircle(boxHw, boxHh, cornerR, handleBorderPaint)
+    }
+
+    // Bottom-left curved rotation arc matching single-select
+    val arcR = 23f * invScale
+    tempArcRect.set(-boxHw - arcR, boxHh - arcR, -boxHw + arcR, boxHh + arcR)
+    canvas.drawArc(tempArcRect, 102f, 66f, false, rotArcShadowPaint)
+    canvas.drawArc(
+        tempArcRect,
+        102f,
+        66f,
+        false,
+        if (activeHandle == StageHandleHit.ROTATE) activeRotArcPaint else rotArcPaint
+    )
+
+    canvas.restore()
+
+    val radHost = tempMultiSelectedLayers.firstOrNull {
+        it.radialRepeatConfig().isActive()
+    }
+    if (radHost != null) {
+        val radCfg = radHost.radialRepeatConfig()
+        val rBox = com.tzerone.tzphotoedit.engine.LayerTransformMath.computeLayerLocalVisualBounds(radHost)
+        val wp = com.tzerone.tzphotoedit.engine.RadialRepeatMath.computeWidgetPositions(radCfg, rBox)
+        canvas.save()
+        canvas.translate(radHost.x, radHost.y)
+        canvas.rotate(radHost.rotation)
+        radialRingPaint.strokeWidth = 2.0f * invScale
+        tempRadialOrbitRect.set(wp.cx - wp.radius, wp.cy - wp.radius, wp.cx + wp.radius, wp.cy + wp.radius)
+        if (radCfg.isFullCircle()) {
+            canvas.drawCircle(wp.cx, wp.cy, wp.radius, radialRingPaint)
+        } else {
+            val sweep = radCfg.normalizedSweepDeg()
+            canvas.drawArc(tempRadialOrbitRect, wp.startAngleDeg, sweep, false, radialRingPaint)
+            radialGapPaint.strokeWidth = 1.6f * invScale
+            tempRadialDash2[0] = 5f * invScale
+            tempRadialDash2[1] = 5f * invScale
+            radialGapPaint.pathEffect = DashPathEffect(tempRadialDash2, 0f)
+            canvas.drawArc(tempRadialOrbitRect, wp.endAngleDeg, 360f - sweep, false, radialGapPaint)
+        }
+        radialWidgetStrokePaint.strokeWidth = 2.0f * invScale
+        radialArrowPaint.strokeWidth = 1.8f * invScale
+        val instActive = activeRadialWidget == com.tzerone.tzphotoedit.engine.RadialRepeatMath.RadialWidgetHit.INSTANCES
+        radialArrowPaint.color = if (instActive) Color.WHITE else radialWidgetActiveFillPaint.color
+        val ix = wp.instancesX + com.tzerone.tzphotoedit.engine.RadialRepeatMath.INSTANCES_OFFSET_BASE * invScale
+        val iy = wp.instancesY
+        val trackHalf = (wp.radius * 0.65f).coerceIn(38f, 110f)
+        radialGapPaint.strokeWidth = 1.4f * invScale
+        tempRadialDash2[0] = 4f * invScale
+        tempRadialDash2[1] = 4f * invScale
+        radialGapPaint.pathEffect = DashPathEffect(tempRadialDash2, 0f)
+        canvas.drawLine(ix, wp.cy - trackHalf, ix, wp.cy + trackHalf, radialGapPaint)
+        val ir = 13f * invScale * if (instActive) 1.15f else 1f
+        canvas.drawCircle(ix, iy, ir, if (instActive) radialWidgetActiveFillPaint else radialWidgetFillPaint)
+        canvas.drawCircle(ix, iy, ir, radialWidgetStrokePaint)
+        val ah = 5.5f * invScale
+        val aw = 3.2f * invScale
+        canvas.drawLine(ix, iy - ah, ix, iy + ah, radialArrowPaint)
+        canvas.drawLine(ix - aw, iy - ah + aw, ix, iy - ah, radialArrowPaint)
+        canvas.drawLine(ix + aw, iy - ah + aw, ix, iy - ah, radialArrowPaint)
+        canvas.drawLine(ix - aw, iy + ah - aw, ix, iy + ah, radialArrowPaint)
+        canvas.drawLine(ix + aw, iy + ah - aw, ix, iy + ah, radialArrowPaint)
+
+        val radActive = activeRadialWidget == com.tzerone.tzphotoedit.engine.RadialRepeatMath.RadialWidgetHit.RADIUS
+        val rr = 8.5f * invScale * if (radActive) 1.25f else 1f
+        canvas.drawCircle(wp.radiusX, wp.radiusY, rr, if (radActive) radialWidgetActiveFillPaint else radialWidgetFillPaint)
+        canvas.drawCircle(wp.radiusX, wp.radiusY, rr, radialWidgetStrokePaint)
+
+        val wedgeOff = if (radCfg.isFullCircle()) 8f * invScale else 0f
+        fun drawWedge(wx: Float, wy: Float, active: Boolean) {
+            val wr = 7.5f * invScale * if (active) 1.25f else 1f
+            tempRadialWedgePath.reset()
+            tempRadialWedgePath.moveTo(wx, wy - wr)
+            tempRadialWedgePath.lineTo(wx + wr, wy + wr * 0.85f)
+            tempRadialWedgePath.lineTo(wx - wr, wy + wr * 0.85f)
+            tempRadialWedgePath.close()
+            canvas.drawPath(tempRadialWedgePath, if (active) radialWidgetActiveFillPaint else radialWidgetFillPaint)
+            canvas.drawPath(tempRadialWedgePath, radialWidgetStrokePaint)
+        }
+        drawWedge(wp.sweepStartX - wedgeOff, wp.sweepStartY, activeRadialWidget == com.tzerone.tzphotoedit.engine.RadialRepeatMath.RadialWidgetHit.SWEEP_START)
+        drawWedge(wp.sweepEndX + wedgeOff, wp.sweepEndY, activeRadialWidget == com.tzerone.tzphotoedit.engine.RadialRepeatMath.RadialWidgetHit.SWEEP_END)
+        canvas.restore()
+    }
+
+    if (snappedAngleDeg != null) {
+        val ext = kotlin.math.max(boxHw, boxHh)
+        val py = boxCy - ext - 26f * invScale
+        drawSnappedAnglePill(canvas, boxCx, py, invScale, snappedAngleDeg)
+    }
+}
+
+internal fun StageOverlayRenderer.drawMarqueeOverlayImpl(canvas: Canvas, rect: RectF, invScale: Float) {
+    val left = min(rect.left, rect.right)
+    val top = min(rect.top, rect.bottom)
+    val right = max(rect.left, rect.right)
+    val bottom = max(rect.top, rect.bottom)
+    tempBoxRect.set(left, top, right, bottom)
+    canvas.drawRect(tempBoxRect, marqueeFillPaint)
+    selShadowPaint.strokeWidth = 2.6f * invScale
+    marqueeStrokePaint.strokeWidth = 1.8f * invScale
+    marqueeStrokePaint.pathEffect = getCachedCutoutDash(invScale, 0f)
+    canvas.drawRect(tempBoxRect, selShadowPaint)
+    canvas.drawRect(tempBoxRect, marqueeStrokePaint)
+    marqueeStrokePaint.pathEffect = null
+}
+
+internal fun StageOverlayRenderer.drawShapeBuilderOverlayImpl(
+        canvas: Canvas,
+        session: VectorBooleanEngine.ShapeBuilderSession,
+        invScale: Float,
+        density: Float = 1f
+    ) {
+    val isSubtract = session.mode == ShapeBuilderMode.SUBTRACT
+    val isCut = session.mode == ShapeBuilderMode.CUT
+    val viewScale = 1f / invScale.coerceAtLeast(1e-4f)
+    val uiInvScale = invScale * density
+    val accent = when {
+        isSubtract -> Color.parseColor("#EF4444")
+        isCut -> Color.parseColor("#0D9488")
+        else -> Color.parseColor("#475569")
+    }
+    val cellDashEffect = getCachedCutoutDash(uiInvScale, 0f)
+    val cellBorderColor = if (isCut) Color.argb(225, 13, 148, 136) else Color.argb(225, 226, 232, 240)
+    val cellBorderWidth = 1.4f * uiInvScale
+    val cellShadowWidth = 2.0f * uiInvScale
+    sbCellStrokePaint.color = cellBorderColor
+    sbCellStrokePaint.strokeWidth = cellBorderWidth
+    sbCellStrokePaint.pathEffect = cellDashEffect
+    selShadowPaint.strokeWidth = cellShadowWidth
+    for (cell in session.cells) {
+        if (cell.deleted) continue
+        val isHi = cell.id in session.highlightedCellIds
+        if (!cell.fillNone && Color.alpha(cell.previewColor) > 0) {
+            sbCellFillPaint.color = cell.previewColor
+            canvas.drawPath(cell.path, sbCellFillPaint)
+        }
+        val effStroke = when (val tl = cell.templateLayer) {
+            is ShapeLayer -> tl.stroke
+            is BezierLayer -> tl.stroke
+            is ArrowLayer -> tl.stroke
+            is TextLayer -> tl.stroke
+            else -> null
+        }
+        val showStroke = cell.overrideStrokeEnabled ?: (effStroke?.enabled == true && effStroke.width > 0f)
+        val strokeCol = cell.overrideStrokeColor ?: effStroke?.color
+        val strokeW = cell.overrideStrokeWidth ?: effStroke?.width ?: AppDefaults.DEFAULT_STROKE_WIDTH_PX
+        if (showStroke && strokeCol != null && strokeW > 0f) {
+            sbShapeStrokePaint.color = strokeCol
+            sbShapeStrokePaint.strokeWidth = strokeW.coerceAtLeast(1f)
+            sbShapeStrokePaint.strokeCap = when (effStroke?.resolvedCapStyle() ?: 0) {
+                1 -> Paint.Cap.ROUND
+                2 -> Paint.Cap.SQUARE
+                else -> Paint.Cap.BUTT
+            }
+            sbShapeStrokePaint.strokeJoin = when (effStroke?.joinStyle ?: 2) {
+                0 -> Paint.Join.ROUND
+                1 -> Paint.Join.BEVEL
+                else -> Paint.Join.MITER
+            }
+            sbShapeStrokePaint.strokeMiter = (effStroke?.miterLimit ?: 4f).coerceIn(1f, 100f)
+            sbShapeStrokePaint.pathEffect = null
+            canvas.drawPath(cell.path, sbShapeStrokePaint)
+        }
+        if (isHi) {
+            // Adobe Illustrator-grade constant-screen-scale mesh/net highlight
+            ShapeBuilderOverlayRenderer.drawSelection(
+                canvas = canvas,
+                path = cell.path,
+                viewScale = viewScale,
+                density = density,
+                subtract = isSubtract,
+                pattern = ShapeBuilderOverlayRenderer.Pattern.DOTS
+            )
+        } else {
+            canvas.drawPath(cell.path, selShadowPaint)
+            canvas.drawPath(cell.path, sbCellStrokePaint)
+        }
+    }
+    sbCellStrokePaint.pathEffect = null
+
+    for (seg in session.strokeSegments) {
+        if (seg.deleted || seg.points.size < 2) continue
+        val isHi = seg.id in session.highlightedStrokeIds
+        tempPath.reset()
+        tempPath.moveTo(seg.points[0].x.toFloat(), seg.points[0].y.toFloat())
+        for (i in 1 until seg.points.size) {
+            tempPath.lineTo(seg.points[i].x.toFloat(), seg.points[i].y.toFloat())
+        }
+        val segStrokeCfg = when (val tl = seg.templateLayer) {
+            is ShapeLayer -> tl.stroke
+            is BezierLayer -> tl.stroke
+            is ArrowLayer -> tl.stroke
+            is TextLayer -> tl.stroke
+            else -> null
+        }
+        sbShapeStrokePaint.strokeCap = when (segStrokeCfg?.resolvedCapStyle() ?: 0) {
+            1 -> Paint.Cap.ROUND
+            2 -> Paint.Cap.SQUARE
+            else -> Paint.Cap.BUTT
+        }
+        sbShapeStrokePaint.strokeJoin = when (segStrokeCfg?.joinStyle ?: 2) {
+            0 -> Paint.Join.ROUND
+            1 -> Paint.Join.BEVEL
+            else -> Paint.Join.MITER
+        }
+        sbShapeStrokePaint.strokeMiter = (segStrokeCfg?.miterLimit ?: 4f).coerceIn(1f, 100f)
+        sbShapeStrokePaint.pathEffect = null
+        val isNoColorGuide = (Color.alpha(seg.color) == 0 || seg.strokeWidth <= 0.05f)
+        if (isHi) {
+            sbShapeStrokePaint.color = Color.argb(150, 239, 68, 68)
+            sbShapeStrokePaint.strokeWidth = (seg.strokeWidth.coerceAtLeast(2f) + 9f * invScale)
+            canvas.drawPath(tempPath, sbShapeStrokePaint)
+            sbShapeStrokePaint.color = Color.parseColor("#EF4444")
+            sbShapeStrokePaint.strokeWidth = seg.strokeWidth.coerceAtLeast(2.5f)
+            canvas.drawPath(tempPath, sbShapeStrokePaint)
+        } else if (isNoColorGuide) {
+            // Keep no-color slicing lines clearly visible as Adobe Illustrator blue hairline guides
+            // so users can see, cut/delete dangling ends, or merge cells across them effortlessly.
+            sbShapeStrokePaint.color = Color.parseColor("#2F6BFF")
+            sbShapeStrokePaint.strokeWidth = 1.6f * invScale
+            canvas.drawPath(tempPath, sbShapeStrokePaint)
+            val endR = 3.2f * invScale
+            canvas.drawCircle(seg.points.first().x.toFloat(), seg.points.first().y.toFloat(), endR, activeHandleFillPaint)
+            canvas.drawCircle(seg.points.last().x.toFloat(), seg.points.last().y.toFloat(), endR, activeHandleFillPaint)
+        } else {
+            selShadowPaint.strokeWidth = seg.strokeWidth.coerceAtLeast(1.5f) + 1.8f * invScale
+            canvas.drawPath(tempPath, selShadowPaint)
+            sbShapeStrokePaint.color = seg.color
+            sbShapeStrokePaint.strokeWidth = seg.strokeWidth.coerceAtLeast(1.5f)
+            canvas.drawPath(tempPath, sbShapeStrokePaint)
+        }
+    }
+
+    val trail = session.dragTrailPoints
+    if (trail.size >= 2) {
+        if (isCut) {
+            tempPath.reset()
+            tempPath.moveTo(trail[0].first, trail[0].second)
+            for (i in 1 until trail.size) {
+                tempPath.lineTo(trail[i].first, trail[i].second)
+            }
+            sbTrailPaint.color = Color.argb(200, 255, 255, 255)
+            sbTrailPaint.strokeWidth = 5f * uiInvScale
+            sbTrailPaint.pathEffect = null
+            canvas.drawPath(tempPath, sbTrailPaint)
+            sbTrailPaint.color = accent
+            sbTrailPaint.strokeWidth = 2.6f * uiInvScale
+            sbTrailPaint.pathEffect = getCachedCutoutDash(uiInvScale, 0f)
+            canvas.drawPath(tempPath, sbTrailPaint)
+            sbTrailPaint.pathEffect = null
+            val endR = 4.5f * uiInvScale
+            canvas.drawCircle(trail.first().first, trail.first().second, endR, handleFillPaint)
+            canvas.drawCircle(trail.last().first, trail.last().second, endR, handleFillPaint)
+        } else {
+            ShapeBuilderOverlayRenderer.drawTrail(
+                canvas = canvas,
+                points = trail,
+                viewScale = viewScale,
+                density = density,
+                subtract = isSubtract
+            )
+        }
+    }
+}
+

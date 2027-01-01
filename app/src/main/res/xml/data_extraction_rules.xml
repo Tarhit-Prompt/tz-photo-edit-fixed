@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<data-extraction-rules>
+    <cloud-backup>
+        <!-- App declares android:allowBackup="false" in AndroidManifest.xml. -->
+    </cloud-backup>
+</data-extraction-rules>

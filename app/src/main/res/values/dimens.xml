@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="layers_layout_width">280dp</dimen>
+
+    <!-- Shared icon size tokens for visual consistency across toolbars, footers, and panels -->
+    <dimen name="icon_size_xs">14dp</dimen>
+    <dimen name="icon_size_sm">16dp</dimen>
+    <dimen name="icon_size_md">20dp</dimen>
+    <dimen name="icon_size_toolbar">22dp</dimen>
+    <dimen name="icon_size_footer">22dp</dimen>
+    <dimen name="icon_size_lg">24dp</dimen>
+    <dimen name="min_touch_target">48dp</dimen>
+</resources>

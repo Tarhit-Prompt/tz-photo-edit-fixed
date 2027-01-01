@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="tz_photo_edit_header_blue">#1966C2</color>
+    <color name="tz_photo_edit_panel_bg">#F5F5F5</color>
+    <color name="tz_photo_edit_workspace_bg">#FAFAFA</color>
+    <color name="tz_photo_edit_tab_border">#BCD0F5</color>
+    <color name="tz_photo_edit_divider">#DDDDDD</color>
+    <color name="tz_photo_edit_teal">#009688</color>
+    <color name="tz_photo_edit_danger">#E11D48</color>
+    <color name="white">#FFFFFF</color>
+    <color name="black">#000000</color>
+</resources>
