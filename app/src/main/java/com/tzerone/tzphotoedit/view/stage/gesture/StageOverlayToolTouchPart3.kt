@@ -68,7 +68,7 @@ internal fun CanvasStageView.handleShapeNodeTouchImpl(event: MotionEvent, sel: S
     val uiInvScale = 1f / (baseScale * zoom).coerceAtLeast(0.05f)
     val hitThresh = max(42f * uiInvScale, 34f)
     val lcTouchR = max(
-        com.tzerone.tzphotoedit.engine.VectorPathNodeEditor.LIVE_CORNER_HIT_RADIUS_PX * uiInvScale,
+        com.tzerone.tzphotoedit.engine.LIVE_CORNER_HIT_RADIUS_PX * uiInvScale,
         34f
     )
     val subpaths = try {
@@ -132,9 +132,9 @@ internal fun CanvasStageView.handleShapeNodeTouchImpl(event: MotionEvent, sel: S
 
             val allLc = if (bezierActionMode == 3) emptyList() else com.tzerone.tzphotoedit.engine.VectorPathNodeEditor.computeAllLiveCornerWidgets(
                 shape = sel,
-                minOffsetPx = com.tzerone.tzphotoedit.engine.VectorPathNodeEditor.LIVE_CORNER_MIN_OFFSET_PX * uiInvScale
+                minOffsetPx = com.tzerone.tzphotoedit.engine.LIVE_CORNER_MIN_OFFSET_PX * uiInvScale
             )
-            var lcHit: com.tzerone.tzphotoedit.engine.VectorPathNodeEditor.ParametricCornerWidget? = null
+            var lcHit: com.tzerone.tzphotoedit.engine.ParametricCornerWidget? = null
             var lcDist = Float.MAX_VALUE
             for (cw in allLc) {
                 val d = if (matVals3D != null) {

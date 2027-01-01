@@ -1,5 +1,9 @@
 package com.tzerone.tzphotoedit.engine
 
+import com.tzerone.tzphotoedit.engine.VectorPathNodeEditor.EditableSubpath
+
+import com.tzerone.tzphotoedit.engine.VectorPathNodeEditor.EditableNode
+
 import com.tzerone.tzphotoedit.engine.MultiSelectAndArtboardMath.PathToken
 import com.tzerone.tzphotoedit.model.BoundedShapeLabel
 import com.tzerone.tzphotoedit.model.SerializedVectorPath

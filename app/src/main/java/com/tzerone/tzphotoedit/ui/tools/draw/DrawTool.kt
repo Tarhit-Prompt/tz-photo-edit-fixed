@@ -1,5 +1,9 @@
 package com.tzerone.tzphotoedit.ui.tools
 
+import com.tzerone.tzphotoedit.view.clearPendingDrawing
+import com.tzerone.tzphotoedit.view.hideBrushCenterPreview
+import com.tzerone.tzphotoedit.view.showBrushCenterPreview
+
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Typeface

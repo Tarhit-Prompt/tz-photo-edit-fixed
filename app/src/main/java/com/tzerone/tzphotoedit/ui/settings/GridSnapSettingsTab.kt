@@ -826,7 +826,17 @@ internal fun buildGridSnapSettingsTab(
         }
         normalContainer.addView(btnResetNormal)
 
-        syncAdvanceGridUi = buildGridSnapAdvanceSection(ui, advanceContainer, curAppSettings, curGrid)
+        syncAdvanceGridUi = buildGridSnapAdvanceSection(
+            ui = ui,
+            advanceContainer = advanceContainer,
+            curAppSettings = curAppSettings,
+            curGrid = curGrid,
+            swGridOverlay = swGridOverlay,
+            onEnableAdvEngineCreated = { swEnableAdvEngine = it },
+            addCardIntSlider = { card, label, minVal, maxVal, initialVal, stepSize, suffix, hasDivider, onChanged ->
+                addCardIntSlider(card, label, minVal, maxVal, initialVal, stepSize, suffix, hasDivider, onChanged)
+            }
+        )
 
         root.addView(normalContainer)
         root.addView(advanceContainer)

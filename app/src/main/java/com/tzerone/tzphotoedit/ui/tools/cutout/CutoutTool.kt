@@ -1,5 +1,12 @@
 package com.tzerone.tzphotoedit.ui.tools
 
+import com.tzerone.tzphotoedit.view.clearPolygonPoints
+import com.tzerone.tzphotoedit.view.hasCutoutSelection
+import com.tzerone.tzphotoedit.view.resetCutout
+import com.tzerone.tzphotoedit.view.showBrushCenterPreview
+import com.tzerone.tzphotoedit.view.updateColorRangeToleranceLive
+import com.tzerone.tzphotoedit.view.updateCutoutModifiers
+
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint

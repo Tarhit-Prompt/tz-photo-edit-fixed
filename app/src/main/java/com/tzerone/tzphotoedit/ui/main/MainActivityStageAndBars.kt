@@ -1,5 +1,23 @@
 package com.tzerone.tzphotoedit
 
+import com.tzerone.tzphotoedit.view.canRedoCutout
+import com.tzerone.tzphotoedit.view.canRedoDrawStroke
+import com.tzerone.tzphotoedit.view.canUndoCutout
+import com.tzerone.tzphotoedit.view.canUndoDrawStroke
+import com.tzerone.tzphotoedit.view.canUndoShapeBuilder
+import com.tzerone.tzphotoedit.view.fitToScreen
+import com.tzerone.tzphotoedit.view.popVectorRedo
+import com.tzerone.tzphotoedit.view.popVectorUndo
+import com.tzerone.tzphotoedit.view.redoCutoutStep
+import com.tzerone.tzphotoedit.view.redoPendingStroke
+import com.tzerone.tzphotoedit.view.resetViewportAndTransientState
+import com.tzerone.tzphotoedit.view.resetZoomToFit
+import com.tzerone.tzphotoedit.view.undoCutoutStep
+import com.tzerone.tzphotoedit.view.undoPendingStroke
+import com.tzerone.tzphotoedit.view.undoShapeBuilder
+import com.tzerone.tzphotoedit.view.zoomIn
+import com.tzerone.tzphotoedit.view.zoomOut
+
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable

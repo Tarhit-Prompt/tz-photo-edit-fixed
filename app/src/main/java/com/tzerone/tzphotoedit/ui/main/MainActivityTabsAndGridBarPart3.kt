@@ -1,5 +1,11 @@
 package com.tzerone.tzphotoedit
 
+import com.tzerone.tzphotoedit.view.applyGuideCount
+import com.tzerone.tzphotoedit.view.deleteSelectedGuide
+import com.tzerone.tzphotoedit.view.getSelectedGuidePosition
+import com.tzerone.tzphotoedit.view.getViewportMetrics
+import com.tzerone.tzphotoedit.view.setSelectedGuidePosition
+
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable

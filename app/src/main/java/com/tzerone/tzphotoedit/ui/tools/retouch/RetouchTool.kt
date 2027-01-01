@@ -1,5 +1,9 @@
 package com.tzerone.tzphotoedit.ui.tools
 
+import com.tzerone.tzphotoedit.view.hideBrushCenterPreview
+import com.tzerone.tzphotoedit.view.resetRetouch
+import com.tzerone.tzphotoedit.view.showBrushCenterPreview
+
 import android.view.Gravity
 import android.view.View
 import android.widget.FrameLayout

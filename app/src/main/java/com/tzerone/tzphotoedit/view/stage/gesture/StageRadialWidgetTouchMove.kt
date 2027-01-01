@@ -24,7 +24,7 @@ import kotlin.math.hypot
 import com.tzerone.tzphotoedit.view.CanvasStageView.DragMode
 
 
-internal fun CanvasStageView.handleRadialWidgetDragMove(px: Float, py: Float): Boolean {
+internal fun CanvasStageView.handleRadialWidgetDragMove(event: MotionEvent, px: Float, py: Float): Boolean {
     val origLayer = radialWidgetOrigLayer ?: return true
     val baseLayer = project.layers.firstOrNull { it.id == origLayer.id } ?: origLayer
     val curCfg = baseLayer.radialRepeatConfig()

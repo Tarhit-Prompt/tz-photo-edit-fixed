@@ -1,5 +1,7 @@
 package com.tzerone.tzphotoedit
 
+import com.tzerone.tzphotoedit.view.computeSelectionViewBoundsRect
+
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable

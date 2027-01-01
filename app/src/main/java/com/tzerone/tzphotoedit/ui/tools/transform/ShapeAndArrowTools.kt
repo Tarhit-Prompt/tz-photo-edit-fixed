@@ -1,5 +1,7 @@
 package com.tzerone.tzphotoedit.ui.tools
 
+import com.tzerone.tzphotoedit.view.viewToProject
+
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint

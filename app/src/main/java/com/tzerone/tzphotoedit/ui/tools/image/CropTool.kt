@@ -1,5 +1,10 @@
 package com.tzerone.tzphotoedit.ui.tools
 
+import com.tzerone.tzphotoedit.view.enableManualCropMode
+import com.tzerone.tzphotoedit.view.resetCrop
+import com.tzerone.tzphotoedit.view.setCropAspectRatio
+import com.tzerone.tzphotoedit.view.setStraightenAngle
+
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable

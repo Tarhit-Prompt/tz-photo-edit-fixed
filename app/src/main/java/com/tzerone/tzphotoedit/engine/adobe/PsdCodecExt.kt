@@ -1,5 +1,7 @@
 package com.tzerone.tzphotoedit.engine.adobe
 
+import com.tzerone.tzphotoedit.engine.adobe.PsdCodec.PsdByteSource
+
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Color

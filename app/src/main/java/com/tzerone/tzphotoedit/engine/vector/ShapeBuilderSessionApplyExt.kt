@@ -1,5 +1,14 @@
 package com.tzerone.tzphotoedit.engine
 
+import com.tzerone.tzphotoedit.engine.VectorBooleanEngine.ShapeBuilderCell
+import com.tzerone.tzphotoedit.engine.VectorBooleanEngine.ShapeBuilderSession
+import com.tzerone.tzphotoedit.engine.VectorBooleanEngine.ShapeBuilderStrokeSegment
+import com.tzerone.tzphotoedit.engine.VectorBooleanEngine.extractWorldVectorPath
+import com.tzerone.tzphotoedit.engine.VectorBooleanEngine.flattenPathContours
+import com.tzerone.tzphotoedit.engine.VectorBooleanEngine.isBooleanSupported
+import com.tzerone.tzphotoedit.engine.VectorBooleanEngine.isOpenVectorLayer
+import com.tzerone.tzphotoedit.engine.VectorBooleanEngine.serializeWorldPathToShapeLayer
+
 import android.content.Context
 import android.graphics.Color
 import android.graphics.Matrix
@@ -305,8 +314,7 @@ internal fun VectorBooleanEngine.ShapeBuilderSession.applyToProjectImpl(project:
     return project.copy(layers = newLayers) to resultOutputs.map { it.id }.toCollection(LinkedHashSet())
 }
 
-companion object {
-    fun create(
+internal fun createShapeBuilderSessionImpl(
         context: Context,
         project: ProjectState,
         targetLayers: List<CanvasLayer>
@@ -485,4 +493,3 @@ companion object {
         session.rebuildRegions()
         return session
     }
-}

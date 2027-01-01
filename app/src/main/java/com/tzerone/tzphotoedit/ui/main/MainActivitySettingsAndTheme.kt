@@ -1,5 +1,7 @@
 package com.tzerone.tzphotoedit
 
+import com.tzerone.tzphotoedit.view.resetZoomToFit
+
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager

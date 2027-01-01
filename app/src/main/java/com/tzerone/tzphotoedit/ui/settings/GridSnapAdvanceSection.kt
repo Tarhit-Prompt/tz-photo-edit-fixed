@@ -31,7 +31,10 @@ internal fun buildGridSnapAdvanceSection(
     ui: SettingsTabUiContext,
     advanceContainer: LinearLayout,
     curAppSettings: AppSettingsData,
-    curGrid: GridState
+    curGrid: GridState,
+    swGridOverlay: TzStretchSwitch,
+    onEnableAdvEngineCreated: (TzStretchSwitch) -> Unit,
+    addCardIntSlider: (LinearLayout, String, Int, Int, Int, Int, String, Boolean, (Int) -> Unit) -> ((Int) -> Unit)
 ): (AppSettingsData, GridState) -> Unit {
     val context = ui.context
     val callbacks = ui.callbacks
@@ -42,6 +45,7 @@ internal fun buildGridSnapAdvanceSection(
     val makeActionButton = ui.makeActionButton
     val themeRefreshHooks = ui.themeRefreshHooks
     lateinit var syncAdvanceGridUi: (AppSettingsData, GridState) -> Unit
+    lateinit var swEnableAdvEngine: TzStretchSwitch
 
     // =========================================================================
     // SUB-SECTION 2: ADVANCE GRID (Full port of TZ Photo Edit.html Grid Engine)
@@ -677,5 +681,6 @@ internal fun buildGridSnapAdvanceSection(
     }
 
 
+    onEnableAdvEngineCreated(swEnableAdvEngine)
     return syncAdvanceGridUi
 }

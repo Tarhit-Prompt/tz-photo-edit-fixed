@@ -42,7 +42,7 @@ internal fun ShaperEngine.pickRectOrRounded(aspect: Float, cornerRoundness: Floa
  * 0f = sharp corners reach all the way into the bounding-box corners;
  * 1f = corners pull significantly inward along rounded arcs.
  */
-private fun estimateCornerRoundness(
+internal fun estimateCornerRoundness(
     pts: List<ShaperPoint>,
     minX: Float,
     minY: Float,

@@ -1,5 +1,7 @@
 package com.tzerone.tzphotoedit
 
+import com.tzerone.tzphotoedit.view.applyGuideCount
+
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable

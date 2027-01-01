@@ -48,7 +48,7 @@ class BottomStripController(
     private val context: Context,
     internal val binding: ActivityMainBinding,
     private val optionExpandController: OptionExpandController,
-    private val callbacks: BottomStripCallbacks
+    internal val callbacks: BottomStripCallbacks
 ) {
 
     private var lastThemesStripSignature: String? = null
@@ -60,7 +60,7 @@ class BottomStripController(
     private val bottomStripScrollMap = HashMap<String, Int>()
     private var lastQuickCaseLayerId: String? = null
     private var lastQuickCaseMode: TextCaseMode? = null
-    private var pendingScrollPreDrawListener: ViewTreeObserver.OnPreDrawListener? = null
+    internal var pendingScrollPreDrawListener: ViewTreeObserver.OnPreDrawListener? = null
 
 
     private fun dp(v: Int): Int = (v * context.resources.displayMetrics.density).roundToInt()

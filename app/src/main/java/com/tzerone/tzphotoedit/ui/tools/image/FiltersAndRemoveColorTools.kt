@@ -1,5 +1,8 @@
 package com.tzerone.tzphotoedit.ui.tools
 
+import com.tzerone.tzphotoedit.view.getEyedropperCoords
+import com.tzerone.tzphotoedit.view.setEyedropperPositionAndSample
+
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable

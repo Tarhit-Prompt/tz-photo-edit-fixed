@@ -1,5 +1,22 @@
 package com.tzerone.tzphotoedit.ui.tools
 
+import com.tzerone.tzphotoedit.view.getShapeBuilderColor
+import com.tzerone.tzphotoedit.view.getShapeBuilderCutMode
+import com.tzerone.tzphotoedit.view.getShapeBuilderMode
+import com.tzerone.tzphotoedit.view.getShapeBuilderSession
+import com.tzerone.tzphotoedit.view.getShapeBuilderStrokeColor
+import com.tzerone.tzphotoedit.view.getShapeBuilderStrokeWidth
+import com.tzerone.tzphotoedit.view.initShapeBuilder
+import com.tzerone.tzphotoedit.view.isShapeBuilderFillEnabled
+import com.tzerone.tzphotoedit.view.isShapeBuilderStrokeEnabled
+import com.tzerone.tzphotoedit.view.setShapeBuilderColor
+import com.tzerone.tzphotoedit.view.setShapeBuilderCutMode
+import com.tzerone.tzphotoedit.view.setShapeBuilderFillNone
+import com.tzerone.tzphotoedit.view.setShapeBuilderMode
+import com.tzerone.tzphotoedit.view.setShapeBuilderStrokeColor
+import com.tzerone.tzphotoedit.view.setShapeBuilderStrokeNone
+import com.tzerone.tzphotoedit.view.setShapeBuilderStrokeWidth
+
 import android.graphics.Typeface
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable

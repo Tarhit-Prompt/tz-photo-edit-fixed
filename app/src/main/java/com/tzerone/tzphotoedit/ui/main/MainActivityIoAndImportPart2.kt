@@ -1,5 +1,7 @@
 package com.tzerone.tzphotoedit
 
+import com.tzerone.tzphotoedit.view.fitToScreen
+
 import com.tzerone.tzphotoedit.MainActivity.PickSingleRasterImageContract
 import com.tzerone.tzphotoedit.MainActivity.PickMultipleRasterImagesContract
 import com.tzerone.tzphotoedit.MainActivity.PickSvgFromGalleryContract

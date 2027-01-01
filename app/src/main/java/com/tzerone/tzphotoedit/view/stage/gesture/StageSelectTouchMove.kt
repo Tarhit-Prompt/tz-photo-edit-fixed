@@ -50,7 +50,7 @@ internal fun CanvasStageView.handleSelectActionMove(event: MotionEvent, px: Floa
         }
     }
     if (dragMode == DragMode.RADIAL_WIDGET && activeRadialWidget != RadialWidgetHit.NONE) {
-        return handleRadialWidgetDragMove(px, py)
+        return handleRadialWidgetDragMove(event, px, py)
     }
     if (dragMode == DragMode.MARQUEE) {
         if (event.isFromSource(InputDevice.SOURCE_MOUSE) && event.buttonState == 0) {

@@ -41,9 +41,9 @@ internal object StylesBrowserDialog {
     internal const val SAMPLE_TILE_W = 320
     internal const val SAMPLE_TILE_H = 128
 
-    @Volatile private var cachedDefaultStylesList: List<SavedTextStyle>? = null
-    @Volatile private var cachedAssetStylesList: List<AssetTextStyle>? = null
-    @Volatile private var cachedMyStylesList: List<SavedTextStyle>? = null
+    @Volatile internal var cachedDefaultStylesList: List<SavedTextStyle>? = null
+    @Volatile internal var cachedAssetStylesList: List<AssetTextStyle>? = null
+    @Volatile internal var cachedMyStylesList: List<SavedTextStyle>? = null
     internal val persistentSampleCache = ConcurrentHashMap<String, Bitmap>()
     internal val persistentBgCache = ConcurrentHashMap<String, Bitmap>()
     internal val prewarmInProgress = java.util.concurrent.atomic.AtomicBoolean(false)

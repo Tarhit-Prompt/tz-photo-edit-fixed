@@ -615,7 +615,7 @@ internal fun StageOverlayRenderer.drawShapeNodesOverlayImpl(
     val allLcWidgets = try {
         com.tzerone.tzphotoedit.engine.VectorPathNodeEditor.computeAllLiveCornerWidgets(
             shape = layer,
-            minOffsetPx = com.tzerone.tzphotoedit.engine.VectorPathNodeEditor.LIVE_CORNER_MIN_OFFSET_PX * invScale
+            minOffsetPx = com.tzerone.tzphotoedit.engine.LIVE_CORNER_MIN_OFFSET_PX * invScale
         )
     } catch (_: Throwable) {
         emptyList()

@@ -313,7 +313,7 @@ object PsdCodec {
     // 2. Import Adobe Photoshop (.PSD) -> Editable Layered ProjectState
     // =========================================================================
 
-    private interface PsdByteSource : Closeable {
+    internal interface PsdByteSource : Closeable {
         val length: Long
         fun readBytes(pos: Long, dst: ByteArray, dstOff: Int, len: Int): Int
         fun readRange(pos: Long, len: Int): ByteArray {

@@ -776,4 +776,62 @@ object MirrorAndVectorPaintEngine {
         }
     }
 
+
+    fun smoothStrokePoints(points: List<PointF>, smoothingPercent: Int): List<PointF> =
+        smoothStrokePointsImpl(points, smoothingPercent)
+
+    fun stabilizeLiveStroke(points: List<PointF>, smoothingPercent: Int): List<PointF> =
+        stabilizeLiveStrokeImpl(points, smoothingPercent)
+
+    fun findMirrorPartner(project: ProjectState, layerId: String): ShapeLayer? =
+        findMirrorPartnerImpl(project, layerId)
+
+    fun syncMirrorTransform(project: ProjectState, updatedLayer: CanvasLayer, mirrorAxisX: Float): ProjectState =
+        syncMirrorTransformImpl(project, updatedLayer, mirrorAxisX)
+
+    fun syncMirrorAxisChange(project: ProjectState, oldAxisX: Float, newAxisX: Float): ProjectState =
+        syncMirrorAxisChangeImpl(project, oldAxisX, newAxisX)
+
+    fun syncMirrorDelete(project: ProjectState, layerId: String): ProjectState =
+        syncMirrorDeleteImpl(project, layerId)
+
+    fun isMirrorPartnerId(layerId: String): Boolean =
+        isMirrorPartnerIdImpl(layerId)
+
+    fun expandWithMirrorPartners(project: ProjectState, layerIds: Set<String>): LinkedHashSet<String> =
+        expandWithMirrorPartnersImpl(project, layerIds)
+
+    fun syncMirrorBatchTransforms(project: ProjectState, updatedIds: Set<String>, mirrorAxisX: Float): ProjectState =
+        syncMirrorBatchTransformsImpl(project, updatedIds, mirrorAxisX)
+
+    fun paintStrokeToProject(
+        context: Context,
+        project: ProjectState,
+        points: List<PointF>,
+        brushWidth: Float,
+        color: Int,
+        mirrorAxisX: Float? = null,
+        mergeOverlapping: Boolean = false,
+        opacity: Int = 100,
+        hardness: Int = 100,
+        flow: Int = 100,
+        presetId: String = "hard",
+        preferredGroupId: String? = null,
+        smoothing: Int = 0
+    ): Pair<ProjectState, String?>? = paintStrokeToProjectImpl(
+        context, project, points, brushWidth, color, mirrorAxisX, mergeOverlapping,
+        opacity, hardness, flow, presetId, preferredGroupId, smoothing
+    )
+
+    fun eraseShapesWithStroke(
+        context: Context,
+        project: ProjectState,
+        points: List<PointF>,
+        eraserWidth: Float,
+        targetLayerIds: Set<String>? = null,
+        presetId: String = "hard",
+        mirrorAxisX: Float? = null
+    ): ProjectState? = eraseShapesWithStrokeImpl(
+        context, project, points, eraserWidth, targetLayerIds, presetId, mirrorAxisX
+    )
 }

@@ -1,5 +1,7 @@
 package com.tzerone.tzphotoedit.view
 
+import com.tzerone.tzphotoedit.view.stage.drawShaperStrokeOverlay
+
 import android.graphics.Canvas
 import android.graphics.Color
 import com.tzerone.tzphotoedit.engine.CutoutEngine

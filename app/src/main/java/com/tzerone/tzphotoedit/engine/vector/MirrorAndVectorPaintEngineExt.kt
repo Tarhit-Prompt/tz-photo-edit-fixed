@@ -70,7 +70,7 @@ internal fun MirrorAndVectorPaintEngine.rdpSimplifyIndices(xs: List<Float>, ys: 
 /**
  * Smooths a freehand [PointF] stroke using the Fidelity / Smoothing pipeline.
  */
-fun smoothStrokePoints(points: List<PointF>, smoothingPercent: Int): List<PointF> {
+internal fun MirrorAndVectorPaintEngine.smoothStrokePointsImpl(points: List<PointF>, smoothingPercent: Int): List<PointF> {
     val s = smoothingPercent.coerceIn(0, 100)
     if (s == 0 || points.size <= 2) return points
     val xs = FloatArray(points.size) { points[it].x }
@@ -88,7 +88,7 @@ fun smoothStrokePoints(points: List<PointF>, smoothingPercent: Int): List<PointF
  * digitizer noise never causes shaking while preserving the user's exact path.
  * Note: [smoothStrokeCoords] at 0% remains strictly raw/unchanged for unit tests.
  */
-fun stabilizeLiveStroke(points: List<PointF>, smoothingPercent: Int): List<PointF> {
+internal fun MirrorAndVectorPaintEngine.stabilizeLiveStrokeImpl(points: List<PointF>, smoothingPercent: Int): List<PointF> {
     if (points.size <= 2) return points
     val s = smoothingPercent.coerceIn(0, 100)
     val t = s / 100f
@@ -122,7 +122,7 @@ internal fun MirrorAndVectorPaintEngine.mirrorCornerEnabledHorizontally(enabled:
  * Matches deterministic `__mir` / Vector Paint `_a`/`_b` ID pairs first, then falls back
  * to matching base names inside a Mirror Group for legacy projects.
  */
-fun findMirrorPartner(project: ProjectState, layerId: String): ShapeLayer? {
+internal fun MirrorAndVectorPaintEngine.findMirrorPartnerImpl(project: ProjectState, layerId: String): ShapeLayer? {
     val target = project.layers.firstOrNull { it.id == layerId } as? ShapeLayer ?: return null
     val partnerId = mirrorPartnerIdFor(layerId)
     if (partnerId != layerId) {
@@ -145,7 +145,7 @@ fun findMirrorPartner(project: ProjectState, layerId: String): ShapeLayer? {
  * moved, resized, rotated, scaled, or edited across the vertical axis `x = mirrorAxisX`.
  * Works bidirectionally (moving main updates mirror, moving mirror updates main).
  */
-fun syncMirrorTransform(
+internal fun MirrorAndVectorPaintEngine.syncMirrorTransformImpl(
     project: ProjectState,
     updatedLayer: CanvasLayer,
     mirrorAxisX: Float
@@ -227,7 +227,7 @@ fun syncMirrorTransform(
  * Updates mirrored ShapeLayer copies when the vertical mirror axis moves from [oldAxisX] to [newAxisX].
  * Never modifies TextLayer or ImageLayer.
  */
-fun syncMirrorAxisChange(
+internal fun MirrorAndVectorPaintEngine.syncMirrorAxisChangeImpl(
     project: ProjectState,
     oldAxisX: Float,
     newAxisX: Float
@@ -258,7 +258,7 @@ fun syncMirrorAxisChange(
 /**
  * Removes both a mirrored shape and its paired reflection in a single atomic project update.
  */
-fun syncMirrorDelete(project: ProjectState, layerId: String): ProjectState {
+internal fun MirrorAndVectorPaintEngine.syncMirrorDeleteImpl(project: ProjectState, layerId: String): ProjectState {
     val partner = findMirrorPartner(project, layerId)
     val removeIds = if (partner != null) setOf(layerId, partner.id) else setOf(layerId)
     return MultiSelectAndArtboardMath.pruneEmptyFolders(
@@ -270,7 +270,7 @@ fun syncMirrorDelete(project: ProjectState, layerId: String): ProjectState {
  * Removes every layer in [layerIds] together with any paired mirror partners in a single
  * atomic update and prunes any Mirror Groups that become empty.
  */
-fun isMirrorPartnerId(layerId: String): Boolean {
+internal fun MirrorAndVectorPaintEngine.isMirrorPartnerIdImpl(layerId: String): Boolean {
     return layerId.endsWith(MIRROR_ID_SUFFIX) ||
         (layerId.startsWith("shp_mp_") && layerId.endsWith("_b"))
 }
@@ -280,7 +280,7 @@ fun isMirrorPartnerId(layerId: String): Boolean {
  * so grouping, moving between folders, and batch actions keep both mirror halves together
  * in the same container.
  */
-fun expandWithMirrorPartners(project: ProjectState, layerIds: Set<String>): LinkedHashSet<String> {
+internal fun MirrorAndVectorPaintEngine.expandWithMirrorPartnersImpl(project: ProjectState, layerIds: Set<String>): LinkedHashSet<String> {
     val out = LinkedHashSet<String>(layerIds.size * 2)
     out.addAll(layerIds)
     for (id in layerIds) {
@@ -296,7 +296,7 @@ fun expandWithMirrorPartners(project: ProjectState, layerIds: Set<String>): Link
  * lead so the counterpart always mirrors symmetrically across [mirrorAxisX] without
  * overwriting back and forth.
  */
-fun syncMirrorBatchTransforms(
+internal fun MirrorAndVectorPaintEngine.syncMirrorBatchTransformsImpl(
     project: ProjectState,
     updatedIds: Set<String>,
     mirrorAxisX: Float
@@ -347,7 +347,7 @@ internal fun MirrorAndVectorPaintEngine.makeTemplateShape(
  * the vertical axis, optionally merges overlapping center strokes, and auto-groups
  * all mirrored shapes into a single Mirror Group.
  */
-fun paintStrokeToProject(
+internal fun MirrorAndVectorPaintEngine.paintStrokeToProjectImpl(
     context: Context,
     project: ProjectState,
     points: List<PointF>,
@@ -471,7 +471,7 @@ fun paintStrokeToProject(
  * Erases vector geometry along the freehand stroke using exact `Path.Op.DIFFERENCE`.
  * Removes shapes that are completely erased and updates partially erased shapes in place.
  */
-fun eraseShapesWithStroke(
+internal fun MirrorAndVectorPaintEngine.eraseShapesWithStrokeImpl(
     context: Context,
     project: ProjectState,
     points: List<PointF>,

@@ -1,5 +1,7 @@
 package com.tzerone.tzphotoedit.ui.tools
 
+import com.tzerone.tzphotoedit.view.fitToScreen
+
 import android.graphics.Typeface
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
@@ -28,7 +30,7 @@ import com.tzerone.tzphotoedit.view.CanvasStageView
 import kotlin.math.max
 import kotlin.math.roundToInt
 
-private fun resolveVectorTargets(
+internal fun resolveVectorTargets(
     proj: ProjectState,
     sel: CanvasLayer?,
     selectedIds: Set<String>

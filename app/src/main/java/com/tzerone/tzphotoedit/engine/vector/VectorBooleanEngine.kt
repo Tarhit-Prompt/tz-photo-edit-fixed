@@ -364,7 +364,7 @@ object VectorBooleanEngine {
         allowOpenTwoPoint: Boolean = false
     ): List<List<PlanarShapeBuilderMath.Pt>> = flattenContoursViaPathIteratorImpl(path, allowOpenTwoPoint)
     internal fun buildPathFromExtractedFace(face: PlanarShapeBuilderMath.ExtractedFace): Path = buildPathFromExtractedFaceImpl(face)
-    class ShapeBuilderSession private constructor(
+    class ShapeBuilderSession internal constructor(
         val participatingLayerIds: Set<String>,
         val insertIndex: Int,
         internal var clipRegion: Region
@@ -973,5 +973,13 @@ object VectorBooleanEngine {
         ): Boolean = cutWithPolylineImpl(rawPoints, straightLine, invScale)
 
         fun applyToProject(project: ProjectState): Pair<ProjectState, Set<String>> = applyToProjectImpl(project)
+
+        companion object {
+            fun create(
+                context: Context,
+                project: ProjectState,
+                targetLayers: List<CanvasLayer>
+            ): ShapeBuilderSession? = createShapeBuilderSessionImpl(context, project, targetLayers)
+        }
     }
 }
